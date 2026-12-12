@@ -44,3 +44,42 @@ test('mobile: touch expands gallery and flips card',async ({browser})=>{
  await card.tap();await expect(card).toHaveAttribute('data-flipped','');
  await page.close();
 });
+
+test('hero: complete light intro before showing content and remove decorative labels', async ({page}) => {
+ await page.addInitScript(()=>{
+  window.heroIntroSnapshots=[];
+  const capture=()=>{
+   const hero=document.querySelector('.hero');
+   if(!hero)return;
+   const state=hero.dataset.introState;
+   const prior=window.heroIntroSnapshots.at(-1);
+   if(prior?.state===state)return;
+   const copy=hero.querySelector('.hero-copy');
+   window.heroIntroSnapshots.push({state,light:hero.querySelector('.light-rays')?.dataset.lightIntro||null,copyVisibility:copy?getComputedStyle(copy).visibility:null});
+  };
+  new MutationObserver(capture).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-intro-state']});
+ });
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('.hero')).toHaveAttribute('data-intro-state','content',{timeout:20000});
+ const snapshots=await page.evaluate(()=>window.heroIntroSnapshots);
+ expect(snapshots[0].state).toBe('lighting');
+ expect(snapshots[0].copyVisibility).toBe('hidden');
+ expect(snapshots.at(-1).state).toBe('content');
+ expect(snapshots.at(-1).light).toBe('complete');
+ const cta=page.getByRole('button',{name:'کشف پروژه‌ها',exact:true});
+ await expect(cta).toBeVisible();
+ await expect(cta.locator('.specular-button__label')).toHaveText('کشف پروژه‌ها');
+ await expect(page.locator('main')).not.toContainText(/SELECTED WORK|OUR APPROACH|WHAT WE DO|LET'S CREATE|INDEPENDENT DIGITAL STUDIO|اسکرول کنید|01 — 05|۰۱ — ۰۵/);
+ await expect(page.locator('main .eyebrow')).toHaveCount(0);
+});
+
+test('hero: fallback reveals content if WebGL2 is unavailable', async ({page})=>{
+ await page.addInitScript(()=>{
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return original.call(this,type,...args)};
+ });
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('.light-rays')).toHaveAttribute('data-light-intro','unavailable');
+ await expect(page.locator('.hero')).toHaveAttribute('data-intro-state','content',{timeout:10000});
+ await expect(page.getByRole('button',{name:'کشف پروژه‌ها',exact:true})).toBeVisible();
+});

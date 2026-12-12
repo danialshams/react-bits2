@@ -244,6 +244,7 @@ const LightRays = ({
   noiseAmount = 0,
   distortion = 0,
   intro = true,
+  onIntroComplete,
   lightMode = false,
   opacity = 1,
   maxDevicePixelRatio = 2,
@@ -253,6 +254,8 @@ const LightRays = ({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
+  const introCallback = useRef(onIntroComplete);
+  introCallback.current = onIntroComplete;
   const [generation, setGeneration] = useState(0);
 
   const settings = {
@@ -303,7 +306,7 @@ const LightRays = ({
       powerPreference: 'high-performance'
     });
     const shader = gl ? link(gl) : null;
-    if (!gl || !shader) return;
+    if (!gl || !shader) { container.dataset.lightIntro = 'unavailable'; introCallback.current?.('unavailable'); return; }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vao = gl.createVertexArray();
@@ -315,6 +318,7 @@ const LightRays = ({
     const pulseData = new Float32Array(MAX_PULSES * 4);
     let time = 0;
     let opening = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1;
+    let introNotified = false;
     let raf = 0;
     let last = 0;
     let visible = true;
@@ -439,6 +443,11 @@ const LightRays = ({
       gl.uniform1f(u.uLight, s.light ? 1 : 0);
       gl.uniform1f(u.uOpacity, s.opacity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (opening >= 1 && !introNotified) {
+        introNotified = true;
+        container.dataset.lightIntro = 'complete';
+        introCallback.current?.('complete');
+      }
 
       const settling =
         Math.abs(aim.x - aimX) > 1e-4 ||
@@ -509,6 +518,7 @@ const LightRays = ({
     const onLost = event => {
       event.preventDefault();
       lost = true;
+      if (!introNotified) { introNotified = true; container.dataset.lightIntro = 'unavailable'; introCallback.current?.('unavailable'); }
       cancelAnimationFrame(raf);
       raf = 0;
     };
