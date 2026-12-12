@@ -42,6 +42,7 @@ const AccordionGallery = ({
   const textRefs = useRef([]);
   const tlRef = useRef(null);
   const firstRunRef = useRef(true);
+  const layoutRef = useRef(null);
   const mediaSizeRef = useRef(320);
 
   const vertical = orientation === 'vertical';
@@ -125,25 +126,30 @@ const AccordionGallery = ({
     ]
   );
 
+  layoutRef.current = applyLayout;
+
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
 
+    let previousSize = -1;
     const measure = () => {
       const rect = el.getBoundingClientRect();
       const total = vertical ? rect.height : rect.width;
+      if (Math.abs(total - previousSize) < 0.5) return;
+      previousSize = total;
       const usable = Math.max(total - gap * (count - 1), 120);
       const size = Math.max(140, usable * Math.min(Math.max(expandRatio, 0.2), 0.9) * 1.22);
       mediaSizeRef.current = size;
       el.style.setProperty('--ag-media-size', `${size}px`);
-      applyLayout(!firstRunRef.current);
+      layoutRef.current?.(false);
     };
 
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [applyLayout, gap, count, expandRatio, vertical]);
+  }, [gap, count, expandRatio, vertical]);
 
   useEffect(() => {
     applyLayout(!firstRunRef.current);
@@ -169,7 +175,8 @@ const AccordionGallery = ({
   };
 
   const handleKeyDown = (i, e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(i); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((i + 1) % count);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
@@ -204,7 +211,7 @@ const AccordionGallery = ({
             style={{ borderRadius: `${radius}px` }}
             href={item.link || undefined}
             onClick={e => handleClick(i, e)}
-            onMouseEnter={() => handleEnter(i)}
+            onPointerEnter={e => { if (e.pointerType !== 'touch') handleEnter(i); }}
             onFocus={() => setActive(i)}
             onKeyDown={e => handleKeyDown(i, e)}
             role="listitem"

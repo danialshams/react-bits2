@@ -124,12 +124,10 @@
 @media (max-width: 520px) {
   .accordion-gallery {
     flex-direction: column;
-    perspective: none;
-    height: auto !important;
+    perspective: 1400px;
   }
   .ag-panel {
-    min-height: 84px;
-    transform: none !important;
+    min-height: 0;
   }
   .accordion-gallery .ag-panel__media {
     width: 100%;

@@ -1,7 +1,7 @@
 name: Build and verify
 on:
   push:
-    branches: [main, lumen-studio]
+    branches: [main, lumen-studio, fix-react-bits-interactions]
   pull_request:
     branches: [main]
 permissions:
@@ -18,3 +18,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Install browser test runner
+        run: npm install --no-save @playwright/test && npx playwright install --with-deps chromium
+      - name: Test real browser interactions
+        run: npx playwright test
