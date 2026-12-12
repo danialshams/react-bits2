@@ -41,7 +41,7 @@ export default function Home(){
   if(status==='complete'){clearTimeout(fallbackTimer.current);setHeroReady(true);}
   else if(!fallbackTimer.current){fallbackTimer.current=setTimeout(()=>setHeroReady(true),1800);}
  },[]);
- useEffect(()=>()=>clearTimeout(fallbackTimer.current),[]);
+ useEffect(()=>()=>{clearTimeout(fallbackTimer.current);fallbackTimer.current=null;},[]);
  useEffect(()=>{if(reduced){clearTimeout(fallbackTimer.current);setHeroReady(true);}},[reduced]);
  useEffect(()=>{
   const m=window.matchMedia('(max-width: 700px)'),r=window.matchMedia('(prefers-reduced-motion: reduce)'),c=window.matchMedia('(hover: none) and (pointer: coarse)');
