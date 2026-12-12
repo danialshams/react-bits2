@@ -306,7 +306,7 @@ const LightRays = ({
       powerPreference: 'high-performance'
     });
     const shader = gl ? link(gl) : null;
-    if (!gl || !shader) { introCallback.current?.('unavailable'); return; }
+    if (!gl || !shader) { container.dataset.lightIntro = 'unavailable'; introCallback.current?.('unavailable'); return; }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vao = gl.createVertexArray();
@@ -445,6 +445,7 @@ const LightRays = ({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (opening >= 1 && !introNotified) {
         introNotified = true;
+        container.dataset.lightIntro = 'complete';
         introCallback.current?.('complete');
       }
 
@@ -517,7 +518,7 @@ const LightRays = ({
     const onLost = event => {
       event.preventDefault();
       lost = true;
-      if (!introNotified) { introNotified = true; introCallback.current?.('unavailable'); }
+      if (!introNotified) { introNotified = true; container.dataset.lightIntro = 'unavailable'; introCallback.current?.('unavailable'); }
       cancelAnimationFrame(raf);
       raf = 0;
     };
