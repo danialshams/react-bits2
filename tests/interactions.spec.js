@@ -8,6 +8,7 @@ test('desktop: gallery expands, tilt follows pointer, card flips, Persian menu a
  await cta.click(); await expect.poll(()=>page.locator('#work').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(250);
  const panels=page.locator('.ag-panel');
  await expect(panels.nth(2)).toHaveClass(/ag-panel--active/);
+ await expect.poll(async()=> (await panels.nth(2).boundingBox()).width / (await panels.nth(0).boundingBox()).width).toBeGreaterThan(2);
  const initial=(await panels.nth(0).boundingBox()).width;
  await panels.nth(0).hover();
  await expect(panels.nth(0)).toHaveClass(/ag-panel--active/);
@@ -30,10 +31,11 @@ test('desktop: gallery expands, tilt follows pointer, card flips, Persian menu a
 
 test('mobile: touch expands gallery and flips card',async ({browser})=>{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
- await page.goto('/');
+ await page.goto('http://127.0.0.1:3100/');
  const panels=page.locator('.ag-panel');
  await expect(panels.nth(2)).toHaveClass(/ag-panel--active/);
  await expect.poll(()=>page.locator('.accordion-gallery').evaluate(el=>getComputedStyle(el).flexDirection)).toBe('column');
+ await expect.poll(async()=> (await panels.nth(2).boundingBox()).height / (await panels.nth(0).boundingBox()).height).toBeGreaterThan(2);
  const initial=(await panels.nth(0).boundingBox()).height;
  await panels.nth(0).tap();
  await expect(panels.nth(0)).toHaveClass(/ag-panel--active/);
