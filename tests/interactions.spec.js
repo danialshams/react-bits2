@@ -109,3 +109,52 @@ test('Tempo Crown uses thirteen distinct generated local WebP assets and keeps v
  expect(await page.locator('.hero-watch img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(1000);
  await expect(page.locator('.ag-panel').nth(1)).toHaveClass(/ag-panel--active/);
 });
+
+test('mobile menu fills viewport, locks page during touch scrolling, and restores position on close', async ({browser, browserName}) => {
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try {
+  await page.goto('http://127.0.0.1:3100/');
+  const toggle=page.getByRole('button',{name:'باز کردن منو'});
+  await expect(toggle).toBeVisible({timeout:20000});
+  await page.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(450);
+  const originalY=await page.evaluate(()=>window.scrollY);
+  const mainTop=()=>page.locator('main').evaluate(el=>el.getBoundingClientRect().top);
+  const originalTop=await mainTop();
+  await toggle.tap();
+  const panel=page.locator('.staggered-menu-panel');
+  await expect(page.locator('html')).toHaveAttribute('data-menu-scroll-locked','');
+  await expect.poll(()=>panel.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return Math.max(Math.abs(r.top),Math.abs(r.left),Math.abs(r.right-innerWidth),Math.abs(r.bottom-innerHeight));
+  })).toBeLessThan(2);
+  expect(await panel.evaluate(el=>el.contains(document.elementFromPoint(innerWidth/2,innerHeight-2)))).toBeTruthy();
+  expect(await page.locator('body').evaluate(el=>getComputedStyle(el).position)).toBe('fixed');
+  await page.mouse.move(190,700);
+  await page.mouse.wheel(0,600);
+  if(browserName==='chromium'){
+   const session=await page.context().newCDPSession(page);
+   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:190,y:700}]});
+   for(const y of [650,590,530,470,410,350]) {
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y}]});
+   }
+   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await session.detach();
+  }
+  expect(Math.abs((await mainTop())-originalTop)).toBeLessThan(2);
+  await page.setViewportSize({width:390,height:720});
+  await expect.poll(()=>panel.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-innerHeight))).toBeLessThan(2);
+  await page.getByRole('button',{name:'بستن منو'}).tap();
+  await expect(page.locator('html')).not.toHaveAttribute('data-menu-scroll-locked','');
+  await expect.poll(()=>page.evaluate(y=>Math.abs(window.scrollY-y),originalY)).toBeLessThan(2);
+  await page.mouse.move(190,600);
+  await page.mouse.wheel(0,280);
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(originalY+100);
+  await toggle.tap();
+  await expect(page.locator('html')).toHaveAttribute('data-menu-scroll-locked','');
+  await panel.getByRole('link',{name:'جزئیات',exact:true}).tap();
+  await expect(page.locator('html')).not.toHaveAttribute('data-menu-scroll-locked','');
+  await expect.poll(()=>page.evaluate(()=>location.hash)).toBe('#services');
+  await expect.poll(()=>page.locator('#services').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(250);
+ } finally { await page.close(); }
+});
