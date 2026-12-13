@@ -1,11 +1,13 @@
 {
-  "name": "lumen-react-bits-studio",
+  "name": "apex-automotive-showroom",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "predev": "node scripts/optimize-cars.mjs",
+    "prebuild": "node scripts/optimize-cars.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
@@ -13,7 +15,8 @@
     "react-dom": "^19.2.0",
     "gsap": "^3.13.0",
     "lenis": "^1.3.0",
-    "@fontsource-variable/vazirmatn": "^5.2.0"
+    "@fontsource-variable/vazirmatn": "^5.2.0",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
