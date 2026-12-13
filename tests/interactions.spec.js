@@ -85,11 +85,11 @@ test('hero: fallback reveals content if WebGL2 is unavailable', async ({page})=>
 });
 
 
-test('Tempo Crown uses five distinct generated local WebP assets and keeps visible color',async ({page,request})=>{
+test('Tempo Crown uses thirteen distinct generated local WebP assets and keeps visible color',async ({page,request})=>{
  await page.goto('/');
  await expect(page.getByRole('heading',{name:/فراتر از زمان/})).toBeVisible({timeout:20000});
  await expect(page.locator('.hero-watch img')).toHaveAttribute('src','/watches/hero.webp');
- const assets=["hero","classic","diver","skeleton","collection"];
+ const assets=["hero","classic","diver","skeleton","collection","movement","finishing","dial","hands","strap","crown","bezel","balance"];
  const hashes=new Set();
  const {createHash}=await import('node:crypto');
  for(const name of assets){
@@ -101,9 +101,10 @@ test('Tempo Crown uses five distinct generated local WebP assets and keeps visib
   expect(bytes.subarray(8,12).toString()).toBe('WEBP');
   hashes.add(createHash('sha256').update(bytes).digest('hex'));
  }
- expect(hashes.size).toBe(5);
+ expect(hashes.size).toBe(13);
  const urls=await page.locator('main img').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')).filter(Boolean));
- expect(urls.filter(u=>u.includes('unsplash'))).toHaveLength(0);
+ expect(urls.filter(u=>u.includes('unsplash')||u.includes('picsum')||u.includes('/watch-details/')||u.includes('/cars/'))).toHaveLength(0);
+ expect([...new Set(urls.filter(u=>u.startsWith('/watches/')))].sort()).toEqual(assets.map(n=>'/watches/'+n+'.webp').sort());
  await expect(page.locator('.hero-watch img')).toHaveJSProperty('complete',true);
  expect(await page.locator('.hero-watch img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(1000);
  await expect(page.locator('.ag-panel').nth(1)).toHaveClass(/ag-panel--active/);
