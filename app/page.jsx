@@ -10,7 +10,8 @@ import StaggeredMenu from '../components/StaggeredMenu';
 import MetallicPaint from '../components/MetallicPaint';
 import SpecularButton from '../components/SpecularButton';
 
-const photo = name => '/watches/'+name+'.webp';
+const asset = path => (process.env.NEXT_PUBLIC_BASE_PATH || '') + path;
+const photo = name => asset('/watches/'+name+'.webp');
 const projects = [
  {image:photo('classic'),label:'کلاسیک'},
  {image:photo('diver'),label:'غواصی'},
@@ -52,12 +53,12 @@ export default function Home(){
  },[]);
  useEffect(()=>{if(reduced||mobile)return;const lenis=new Lenis({autoRaf:true,anchors:true,smoothWheel:true});return()=>lenis.destroy()},[reduced,mobile]);
  return <>
- {heroReady&&<StaggeredMenu isFixed position="right" items={menuItems} displaySocials={false} displayItemNumbering={false} logoUrl="/wordmark.svg" menuButtonColor="#ffffff" openMenuButtonColor="#ffffff" colors={['#9b9ba3','#29292f']} accentColor="#b8b8c2" />}
+ {heroReady&&<StaggeredMenu isFixed position="right" items={menuItems} displaySocials={false} displayItemNumbering={false} logoUrl={asset("/wordmark.svg")} menuButtonColor="#ffffff" openMenuButtonColor="#ffffff" colors={['#9b9ba3','#29292f']} accentColor="#b8b8c2" />}
  <main id="home">
  <section className="hero" data-intro-state={heroReady?'content':'lighting'}>
   <div className="hero-light" aria-hidden="true">{!reduced&&<LightRays raysOrigin="top-center" raysColor="#ffffff" raysSpeed={1} lightSpread={.5} rayLength={3} glow={.6} haze={.25} followMouse={!mobile} mouseInfluence={.1} rayDensity={1} tilt={0} raySharpness={.35} atmosphere={1} intensity={1} fadeDistance={1} saturation={1} noiseAmount={0} distortion={0} pulsating={false} cursorShadow={!mobile} clickPulse={!mobile} intro onIntroComplete={onLightReady} lightMode={false} maxDevicePixelRatio={mobile?1:1.5}/>}</div>
   <div className="hero-inner">
-   <div className="hero-mark" role="img" aria-label="نشان فلزی تمپو کراون" style={{visibility:heroReady?'visible':'hidden'}}>{!heroReady?null:reduced?<img src="/logo.svg" alt="" className="static-logo"/>:<MetallicPaint imageSrc="/logo.svg" color="#ffffff" density={2} softness={.1} dispersion={.3} distortion={.07} edgeBend={.6} angle={70} scale={.6} speed={1} rotation={0} mouseTilt={mobile?0:.5} intro dpr={mobile?1:1.5}/>}</div>
+   <div className="hero-mark" role="img" aria-label="نشان فلزی تمپو کراون" style={{visibility:heroReady?'visible':'hidden'}}>{!heroReady?null:reduced?<img src={asset("/logo.svg")} alt="" className="static-logo"/>:<MetallicPaint imageSrc={asset("/logo.svg")} color="#ffffff" density={2} softness={.1} dispersion={.3} distortion={.07} edgeBend={.6} angle={70} scale={.6} speed={1} rotation={0} mouseTilt={mobile?0:.5} intro dpr={mobile?1:1.5}/>}</div>
    <Reveal immediate reduced={reduced} wait={!heroReady} delay={0.35} className="hero-copy"><h1>فراتر از زمان.<br/><span>ظرافتی ماندگار.</span></h1><p className="hero-desc">به دنیای تمپو کراون خوش آمدید؛ جایی که هنر ساعت‌سازی، دقت و طراحی به هم می‌رسند.</p><SpecularButton size="lg" radius={18} tint="#ffffff" tintOpacity={0.04} textColor="#f5f5f5" lineColor="#ffffff" baseColor="#525252" intensity={1} idleIntensity={0.35} shineSize={10} shineFade={34} thickness={1.2} glow={1} followMouse={!reduced} proximity={250} onClick={()=>document.getElementById('work')?.scrollIntoView({behavior:reduced?'instant':'smooth'})}>کشف ساعت‌ها</SpecularButton></Reveal>
    <div className="hero-watch" aria-hidden="true"><img src={photo('hero')} alt="" width="1672" height="941" fetchPriority="high" decoding="async" /></div>
   </div>
