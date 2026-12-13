@@ -1,13 +1,13 @@
 {
-  "name": "apex-automotive-showroom",
+  "name": "tempo-crown-watch-showroom",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "predev": "node scripts/optimize-cars.mjs",
-    "prebuild": "node scripts/optimize-cars.mjs"
+    "predev": "node scripts/check-watches.mjs",
+    "prebuild": "node scripts/check-watches.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
