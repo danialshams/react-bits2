@@ -11,7 +11,6 @@ import MetallicPaint from '../components/MetallicPaint';
 import SpecularButton from '../components/SpecularButton';
 
 const photo = name => '/watches/'+name+'.webp';
-const diagram = name => '/watch-details/'+name+'.svg';
 const projects = [
  {image:photo('classic'),label:'کلاسیک'},
  {image:photo('diver'),label:'غواصی'},
@@ -19,16 +18,16 @@ const projects = [
 ];
 const features=[
  {image:photo('collection'),title:'هویت‌های متفاوت',description:'از ظرافت کلاسیک تا جسارت ورزشی؛ هر ساعت زبان طراحی خودش را دارد.'},
- {image:diagram('movement'),title:'هنر حرکت',description:'معماری چرخ‌دنده‌ها و اجزای مکانیکی، الهام‌بخش طراحی ساعت‌های مفهومی.'},
- {image:diagram('finishing'),title:'ظرافت پرداخت',description:'تضاد سطوح برس‌خورده و براق، با توجه به کوچک‌ترین جزئیات.'}
+ {image:photo('movement'),title:'هنر حرکت',description:'معماری چرخ‌دنده‌ها و اجزای مکانیکی، الهام‌بخش طراحی ساعت‌های مفهومی.'},
+ {image:photo('finishing'),title:'ظرافت پرداخت',description:'تضاد سطوح برس‌خورده و براق، با توجه به کوچک‌ترین جزئیات.'}
 ];
 const services=[
- {image:diagram('dial'),title:'صفحه ساعت',accent:'#bbc7db'},
- {image:diagram('hands'),title:'عقربه‌ها',accent:'#d9ba84'},
- {image:diagram('strap'),title:'بند ساعت',accent:'#b07954'},
- {image:diagram('crown'),title:'تاج تنظیم',accent:'#c1b6a4'},
- {image:diagram('bezel'),title:'قاب و بزل',accent:'#7898ad'},
- {image:diagram('balance'),title:'مکانیزم تعادل',accent:'#caaf8c'}
+ {image:photo('dial'),title:'صفحه ساعت',accent:'#bbc7db'},
+ {image:photo('hands'),title:'عقربه‌ها',accent:'#d9ba84'},
+ {image:photo('strap'),title:'بند ساعت',accent:'#b07954'},
+ {image:photo('crown'),title:'تاج تنظیم',accent:'#c1b6a4'},
+ {image:photo('bezel'),title:'قاب و بزل',accent:'#7898ad'},
+ {image:photo('balance'),title:'مکانیزم تعادل',accent:'#caaf8c'}
 ];
 const menuItems=[{label:'خانه',ariaLabel:'خانه',link:'#home'},{label:'ساعت‌ها',ariaLabel:'ساعت‌ها',link:'#work'},{label:'هنر ساعت‌سازی',ariaLabel:'هنر ساعت‌سازی',link:'#about'},{label:'جزئیات',ariaLabel:'جزئیات',link:'#services'},{label:'مجموعه',ariaLabel:'مجموعه',link:'#contact'}];
 
@@ -73,7 +72,7 @@ export default function Home(){
   <div className="feature-grid">{features.map((item)=><div className="feature-card" key={item.title}><TiltedCard imageSrc={item.image} altText={item.title} captionText={item.title} containerHeight="350px" containerWidth="100%" imageHeight="350px" imageWidth="100%" rotateAmplitude={reduced?0:12} scaleOnHover={reduced?1:1.05} glare={.5} shadow={.5} floating={!reduced} backContent={<div className="card-back"><h3>{item.title}</h3><p>{item.description}</p><small>برای بازگشت دوباره لمس کنید</small></div>}><TiltedCardLayer depth={30}><div className="card-title"><h3>{item.title}</h3><small>برای چرخش کلیک کنید ↻</small></div></TiltedCardLayer></TiltedCard><p>{item.description}</p></div>)}</div>
  </section>
  <section className="section" id="services"><Reveal reduced={reduced} className="section-heading"><h2>زیبایی در جزئیات.</h2><p>نگاهی تصویری به اجزای ساعت و زبان طراحی تمپو کراون.</p></Reveal><ChromaGrid items={services} reveal="spotlight" columns={mobile?2:3} minCardWidth={mobile?140:180} gap={12} radius={260} aspectRatio="3 / 2" cardRadius={22} showInfo frame={false} softness={.6} damping={.45} fadeOut={.6} grayscale={mobile?0:.18} dim={mobile?0:.06} glow={.5} borderGlow={1}/></section>
- <section className="contact section" id="contact"><Reveal reduced={reduced}><h2>به دنیای تمپو کراون<br/>قدم بگذارید.</h2><p>تمپو کراون یک نمایشگاه دیجیتال مفهومی است؛ ساعت‌ها و تصاویر برای نمایش طراحی ساخته شده‌اند و آگهی فروش واقعی نیستند.</p><a className="pill" href="#work">مشاهده مجموعه</a></Reveal></section>
+ <section className="contact section" id="contact"><Reveal reduced={reduced}><h2>به دنیای تمپو کراون<br/>قدم بگذارید.</h2><p>تمپو کراون یک نمایشگاه دیجیتال مفهومی است؛ تصاویر ساعت‌ها به‌صورت مفهومی با هوش مصنوعی ساخته شده‌اند و آگهی فروش واقعی نیستند.</p><a className="pill" href="#work">مشاهده مجموعه</a></Reveal></section>
  </main><footer><span dir="ltr">TEMPO CROWN</span><span>نمایشگاه مفهومی ساعت‌های لوکس</span><a href="#home">بازگشت به بالا ↑</a></footer>
  </>;
 }
