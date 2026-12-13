@@ -1,5 +1,4 @@
 'use client';
-'use client';
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
@@ -24,6 +23,8 @@ export const StaggeredMenu = ({
   onMenuClose
 }) => {
   const [open, setOpen] = useState(false);
+  const [menuActive, setMenuActive] = useState(false);
+  const pendingAnchorRef = useRef(null);
   const openRef = useRef(false);
   const panelRef = useRef(null);
   const preLayersRef = useRef(null);
@@ -73,6 +74,61 @@ export const StaggeredMenu = ({
     });
     return () => ctx.revert();
   }, [menuButtonColor, position]);
+
+  // Keep the underlying page at its exact scroll position until the mobile
+  // closing animation finishes. Fixed-body locking also works on iOS Safari.
+  useLayoutEffect(() => {
+    if (!isFixed || !menuActive) return;
+    const media = window.matchMedia('(max-width: 1024px)');
+    let restore = null;
+    const unlock = () => {
+      if (restore) { const fn = restore; restore = null; fn(); }
+    };
+    const sync = () => {
+      if (!media.matches) { unlock(); return; }
+      if (restore) return;
+      const root = document.documentElement;
+      const body = document.body;
+      const x = window.scrollX;
+      const y = window.scrollY;
+      const rootProps = ['overflow', 'overscroll-behavior', 'scroll-behavior'];
+      const bodyProps = ['position', 'top', 'left', 'right', 'width', 'overflow', 'overscroll-behavior'];
+      const save = (el, props) => props.map(p => [p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+      const apply = (el, entries) => entries.forEach(([p, v, priority]) => v ? el.style.setProperty(p, v, priority) : el.style.removeProperty(p));
+      const rootBefore = save(root, rootProps);
+      const bodyBefore = save(body, bodyProps);
+      root.setAttribute('data-menu-scroll-locked', '');
+      root.style.setProperty('overflow', 'hidden');
+      root.style.setProperty('overscroll-behavior', 'none');
+      root.style.setProperty('scroll-behavior', 'auto');
+      body.style.setProperty('position', 'fixed');
+      body.style.setProperty('top', `-${y}px`);
+      body.style.setProperty('left', `-${x}px`);
+      body.style.setProperty('right', '0');
+      body.style.setProperty('width', '100%');
+      body.style.setProperty('overflow', 'hidden');
+      body.style.setProperty('overscroll-behavior', 'none');
+      restore = () => {
+        apply(body, bodyBefore);
+        apply(root, rootBefore.filter(([p]) => p !== 'scroll-behavior'));
+        root.removeAttribute('data-menu-scroll-locked');
+        window.scrollTo({ left: x, top: y, behavior: 'instant' });
+        apply(root, rootBefore.filter(([p]) => p === 'scroll-behavior'));
+      };
+    };
+    sync();
+    media.addEventListener('change', sync);
+    return () => { media.removeEventListener('change', sync); unlock(); };
+  }, [isFixed, menuActive]);
+
+  // A mobile in-page link navigates only after the scroll lock is released.
+  React.useEffect(() => {
+    if (menuActive || !pendingAnchorRef.current) return;
+    const hash = pendingAnchorRef.current;
+    pendingAnchorRef.current = null;
+    if (window.location.hash !== hash) window.location.hash = hash;
+    else document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [menuActive]);
 
   const buildOpenTimeline = useCallback(() => {
     const panel = panelRef.current;
@@ -206,7 +262,7 @@ export const StaggeredMenu = ({
 
     const panel = panelRef.current;
     const layers = preLayerElsRef.current;
-    if (!panel) return;
+    if (!panel) { setMenuActive(false); return; }
 
     const all = [...layers, panel];
     closeTweenRef.current?.kill();
@@ -230,6 +286,7 @@ export const StaggeredMenu = ({
         if (socialTitle) gsap.set(socialTitle, { opacity: 0 });
         if (socialLinks.length) gsap.set(socialLinks, { y: 25, opacity: 0 });
         busyRef.current = false;
+        if (!openRef.current) setMenuActive(false);
       }
     });
   }, [position]);
@@ -309,6 +366,8 @@ export const StaggeredMenu = ({
     openRef.current = target;
     setOpen(target);
     if (target) {
+      pendingAnchorRef.current = null;
+      setMenuActive(true);
       onMenuOpen?.();
       playOpen();
     } else {
@@ -332,6 +391,14 @@ export const StaggeredMenu = ({
     }
   }, [playClose, animateIcon, animateColor, animateText, onMenuClose]);
 
+  const handleItemClick = useCallback((event, link) => {
+    if (isFixed && window.matchMedia('(max-width: 1024px)').matches && link?.startsWith('#') && link.length > 1 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      pendingAnchorRef.current = link;
+    }
+    closeMenu();
+  }, [isFixed, closeMenu]);
+
   React.useEffect(() => {
     if (!closeOnClickAway || !open) return;
 
@@ -351,6 +418,7 @@ export const StaggeredMenu = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, [closeOnClickAway, open, closeMenu]);
 
@@ -360,6 +428,7 @@ export const StaggeredMenu = ({
       style={accentColor ? { ['--sm-accent']: accentColor } : undefined}
       data-position={position}
       data-open={open || undefined}
+      data-menu-active={menuActive || undefined}
     >
       <div ref={preLayersRef} className="sm-prelayers" aria-hidden="true">
         {(() => {
@@ -408,13 +477,13 @@ export const StaggeredMenu = ({
         </button>
       </header>
 
-      <aside id="staggered-menu-panel" ref={panelRef} className="staggered-menu-panel" aria-hidden={!open} inert={!open}>
+      <aside id="staggered-menu-panel" ref={panelRef} className="staggered-menu-panel" data-lenis-prevent aria-hidden={!open} inert={!open}>
         <div className="sm-panel-inner">
           <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
             {items && items.length ? (
               items.map((it, idx) => (
                 <li className="sm-panel-itemWrap" key={it.label + idx}>
-                  <a className="sm-panel-item" href={it.link} onClick={closeMenu} aria-label={it.ariaLabel} data-index={idx + 1}>
+                  <a className="sm-panel-item" href={it.link} onClick={event => handleItemClick(event, it.link)} aria-label={it.ariaLabel} data-index={idx + 1}>
                     <span className="sm-panel-itemLabel">{it.label}</span>
                   </a>
                 </li>
