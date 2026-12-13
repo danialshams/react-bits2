@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 
 test('desktop: gallery expands, tilt follows pointer, card flips, Persian menu and CTA work', async ({page}) => {
  await page.goto('/');
- const cta=page.getByRole('button',{name:'کشف پروژه‌ها'});
+ const cta=page.getByRole('button',{name:'کشف خودروها'});
  await expect(cta).toBeVisible({timeout:15000});
  await expect(cta.locator('canvas')).toHaveCount(1);
  await cta.click(); await expect.poll(()=>page.locator('#work').evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(250);
@@ -66,9 +66,9 @@ test('hero: complete light intro before showing content and remove decorative la
  expect(snapshots[0].copyVisibility).toBe('hidden');
  expect(snapshots.at(-1).state).toBe('content');
  expect(snapshots.at(-1).light).toBe('complete');
- const cta=page.getByRole('button',{name:'کشف پروژه‌ها',exact:true});
+ const cta=page.getByRole('button',{name:'کشف خودروها',exact:true});
  await expect(cta).toBeVisible();
- await expect(cta.locator('.specular-button__label')).toHaveText('کشف پروژه‌ها');
+ await expect(cta.locator('.specular-button__label')).toHaveText('کشف خودروها');
  await expect(page.locator('main')).not.toContainText(/SELECTED WORK|OUR APPROACH|WHAT WE DO|LET'S CREATE|INDEPENDENT DIGITAL STUDIO|اسکرول کنید|01 — 05|۰۱ — ۰۵/);
  await expect(page.locator('main .eyebrow')).toHaveCount(0);
 });
@@ -81,5 +81,30 @@ test('hero: fallback reveals content if WebGL2 is unavailable', async ({page})=>
  await page.goto('/',{waitUntil:'domcontentloaded'});
  await expect(page.locator('.light-rays')).toHaveAttribute('data-light-intro','unavailable');
  await expect(page.locator('.hero')).toHaveAttribute('data-intro-state','content',{timeout:10000});
- await expect(page.getByRole('button',{name:'کشف پروژه‌ها',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'کشف خودروها',exact:true})).toBeVisible();
+});
+
+
+test('APEX uses fifteen distinct generated local WebP assets and keeps visible color',async ({page,request})=>{
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:/فراتر از سرعت/})).toBeVisible({timeout:20000});
+ await expect(page.locator('.hero-car img')).toHaveAttribute('src','/cars/hero.webp');
+ const assets=["hero","obsidian","silver","crimson","midnight","speedster","cockpit","brakes","aero","showroom","collection","body","interior-detail","wheel-detail","rear-detail"];
+ const hashes=new Set();
+ const {createHash}=await import('node:crypto');
+ for(const name of assets){
+  const res=await request.get('/cars/'+name+'.webp');
+  expect(res.ok(),name).toBeTruthy();
+  expect(res.headers()['content-type']).toContain('image/webp');
+  const bytes=await res.body();
+  expect(bytes.length).toBeGreaterThan(10000);
+  expect(bytes.subarray(8,12).toString()).toBe('WEBP');
+  hashes.add(createHash('sha256').update(bytes).digest('hex'));
+ }
+ expect(hashes.size).toBe(15);
+ const urls=await page.locator('main img').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')).filter(Boolean));
+ expect(urls.filter(u=>u.includes('unsplash'))).toHaveLength(0);
+ await expect(page.locator('.hero-car img')).toHaveJSProperty('complete',true);
+ expect(await page.locator('.hero-car img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(1000);
+ await expect(page.locator('.ag-panel').nth(2)).toHaveClass(/ag-panel--active/);
 });

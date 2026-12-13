@@ -3,3 +3,6 @@ node_modules/
 .vercel/
 .env*
 *.tsbuildinfo
+
+# Generated web-ready images; originals are tracked in assets/cars.
+/public/cars/
